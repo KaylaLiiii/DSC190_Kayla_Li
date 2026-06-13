@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Version Space Halving Proof Tree</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="course-label">DSC190 Final Project</p>
+        <h1>Interactive Lean Proof Tree: Version Space Halving</h1>
+        <p class="author-line">Kayla Li — DSC190 Final Project</p>
+        <p class="header-copy">
+          A node-by-node view of the halving argument, connecting the informal
+          mathematical proof to Lean proof states and tactics.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <section class="project-introduction" aria-label="Project introduction">
+        <div>
+          <p class="course-label">Formalization Overview</p>
+          <h2>Halving for Version-Space Learning</h2>
+        </div>
+        <div class="intro-copy">
+          <p>
+            This project formalizes the halving theorem for a finite
+            version-space learner. The theorem says that after a mistaken
+            majority prediction, the updated version space contains at most
+            half as many hypotheses as before.
+          </p>
+          <p>
+            The interactive proof tree connects the natural-language proof
+            strategy to the Lean proof states that appear during the
+            formalization. Correct branches show the accepted proof path, while
+            wrong branches record tempting but insufficient proof moves. The
+            goal is to make both the mathematical idea and the Lean proof
+            structure readable at the same time.
+          </p>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Interactive proof tree">
+        <aside class="tree-panel">
+          <div class="panel-heading">
+            <h2>Proof Tree</h2>
+            <div class="legend" aria-label="Node status legend">
+              <span><i class="dot correct"></i>Correct</span>
+              <span><i class="dot wrong"></i>Wrong</span>
+              <span><i class="dot explanatory"></i>Explanatory</span>
+            </div>
+          </div>
+          <div id="treeScaleContainer" class="tree-scale-container">
+            <div id="treeCanvas" class="tree-canvas">
+              <div id="treeRoot" class="tree-root"></div>
+            </div>
+          </div>
+        </aside>
+
+        <div
+          id="columnResizer"
+          class="column-resizer"
+          role="separator"
+          aria-label="Resize proof tree and explanation columns"
+          aria-orientation="vertical"
+          tabindex="0"
+        ></div>
+
+        <section class="detail-panel" aria-live="polite">
+          <div class="detail-heading">
+            <div>
+              <p id="selectedId" class="node-id">Node</p>
+              <h2 id="nodeTitle">Select a proof node</h2>
+            </div>
+            <span id="nodeStatus" class="status-pill explanatory">
+              explanatory
+            </span>
+          </div>
+
+          <div class="detail-grid">
+            <section class="detail-section wide">
+              <h3>Mathematical Goal</h3>
+              <p id="mathGoal" class="body-text"></p>
+            </section>
+
+            <section class="detail-section">
+              <h3>Lean State Before Tactic</h3>
+              <pre><code id="leanStateBefore"></code></pre>
+            </section>
+
+            <section class="detail-section">
+              <h3>Tactic / Proof Move</h3>
+              <pre><code id="tactic"></code></pre>
+            </section>
+
+            <section class="detail-section">
+              <h3>Lean State After Tactic</h3>
+              <pre><code id="leanStateAfter"></code></pre>
+            </section>
+
+            <section class="detail-section">
+              <h3>Why This Move Is Correct</h3>
+              <p id="explanation" class="body-text"></p>
+            </section>
+
+            <section class="detail-section wrong-note">
+              <h3>Possible Tempting Wrong Move</h3>
+              <pre><code id="wrongMove"></code></pre>
+            </section>
+
+            <section class="detail-section wrong-note">
+              <h3>Why It Fails or Misleads</h3>
+              <p id="whyWrong" class="body-text"></p>
+            </section>
+          </div>
+        </section>
+      </section>
+
+      <section class="theorem-section" aria-label="Complete Lean proof">
+        <div class="theorem-intro">
+          <div>
+            <p class="course-label">Formal Artifact</p>
+            <h2>Complete Lean Proof</h2>
+          </div>
+          <p>
+            The interactive tree above decomposes this Lean proof into
+            proof-state transitions: partition the version space, split on the
+            observed label, derive the majority inequality for each branch, and
+            finish the halving bound by arithmetic.
+          </p>
+        </div>
+        <pre class="full-proof"><code>theorem mistake_halves_version_space
+    {n : Nat} (S : VersionSpace n)
+    (j : Fin n) (y : Bool)
+    (hMistake : majorityPrediction S j ≠ y) :
+    2 * (update S j y).card <= S.card := by
+  have hsum :
+      (predictTrue S j).card + (predictFalse S j).card = S.card :=
+    predictTrue_add_predictFalse_card S j
+
+  cases y
+
+  · have hFalse_le_true :
+        (predictFalse S j).card ≤ (predictTrue S j).card := by
+      by_contra hnot
+      have hpred : majorityPrediction S j = false := by
+        simp [majorityPrediction, hnot]
+      exact hMistake hpred
+
+    have hgoal : 2 * (predictFalse S j).card <= S.card := by
+      omega
+
+    simpa [update, predictFalse] using hgoal
+
+  · have hnot :
+        ¬ ((predictFalse S j).card ≤ (predictTrue S j).card) := by
+      intro hle
+      have hpred : majorityPrediction S j = true := by
+        simp [majorityPrediction, hle]
+      exact hMistake hpred
+
+    have hTrue_le_false :
+        (predictTrue S j).card ≤ (predictFalse S j).card := by
+      exact le_of_lt (lt_of_not_ge hnot)
+
+    have hgoal : 2 * (predictTrue S j).card <= S.card := by
+      omega
+
+    simpa [update, predictTrue] using hgoal</code></pre>
+      </section>
+    </main>
+
+    <script src="proofTreeData.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
